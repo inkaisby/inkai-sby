@@ -5124,17 +5124,29 @@ function KasBudgetAllocationPanel({
 
             {/* SVG Comparison Bar Chart Diagram (Jatah vs Realisasi) */}
             <div className="md:col-span-7 space-y-2 p-3 rounded-lg border bg-background">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground">
-                  📊 Diagram Perbandingan Jatah Anggaran vs Terpakai
-                </span>
-                <div className="flex items-center gap-3 text-[10px]">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-sm bg-blue-500" /> Jatah Anggaran
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-1">
+                  <span className="block text-xs font-bold text-foreground">
+                    📊 Diagram Perbandingan Jatah Anggaran vs Terpakai
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-sm bg-inkai-red" /> Realisasi Terpakai
-                  </span>
+                  <div className="flex items-center gap-3 text-[10px]">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-sm bg-blue-500" /> Jatah Anggaran
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-sm bg-inkai-red" /> Realisasi Terpakai
+                    </span>
+                  </div>
+                </div>
+                <div
+                  className={cn(
+                    "rounded-md border-2 px-2.5 py-1 text-right text-xs font-bold tabular-nums shrink-0",
+                    saldoAkhir < 0
+                      ? "border-red-600 text-red-700 dark:text-red-400"
+                      : "border-green-700 text-green-800 dark:text-green-400",
+                  )}
+                >
+                  Saldo akhir {formatRp(saldoAkhir)}
                 </div>
               </div>
 
