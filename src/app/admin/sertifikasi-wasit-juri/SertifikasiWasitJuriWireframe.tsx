@@ -1434,11 +1434,7 @@ export function SertifikasiWasitJuriWireframe({
       setRows((prev) => prev.filter((r) => r.id !== row.id));
       setDeleteConfirmRow(null);
       setInspectRow(null);
-      toast.success(
-        row.paymentState === "LUNAS"
-          ? `Pendaftaran ${row.name} dihapus dan jurnal Buku Kas dibalik otomatis.`
-          : `Pendaftaran ${row.name} berhasil dihapus.`,
-      );
+      toast.success(`Pendaftaran ${row.name} berhasil dihapus.`);
       if (data.kasWarning) {
         toast.warning(data.kasWarning);
       }
@@ -2767,7 +2763,7 @@ export function SertifikasiWasitJuriWireframe({
 
             <div className="rounded-lg border bg-muted/20 p-3.5 text-xs">
               <h4 className="font-semibold text-foreground">
-                Integrasi Berkas Keanggotaan, Sertifikat & Buku Kas Cabang
+                Integrasi Berkas Keanggotaan & Sertifikat
               </h4>
               <p className="mt-1.5 text-muted-foreground">
                 Berkas dasar (<strong>Foto</strong>, <strong>Akte</strong>,{" "}
@@ -2776,10 +2772,10 @@ export function SertifikasiWasitJuriWireframe({
                 <strong>Ijazah DAN</strong>,{" "}
                 <strong>Lisensi Sebelumnya</strong>, serta{" "}
                 <strong>Bukti Transfer</strong> (dikompres otomatis ≤ 150 KB).
-                Saat pengurus Cabang memverifikasi pembayaran menjadi{" "}
-                <strong>Lunas</strong>, pemasukan otomatis tercatat ke{" "}
-                <strong>Buku Kas Cabang (`/admin/kas`)</strong> dan jejak{" "}
-                <strong>Log Audit</strong>.
+                Verifikasi pembayaran menjadi <strong>Lunas</strong> tercatat di{" "}
+                <strong>Log Audit</strong>, sedangkan pencatatan ke{" "}
+                <strong>Buku Kas (`/admin/kas`)</strong> dilakukan secara manual
+                oleh pengurus.
               </p>
             </div>
           </div>
@@ -3566,9 +3562,6 @@ export function SertifikasiWasitJuriWireframe({
                         Status:{" "}
                         <strong>{paymentLabel(inspectRow.paymentState)}</strong>{" "}
                         · Metode: <strong>{inspectRow.paymentMethod}</strong>
-                        {inspectRow.paymentState === "LUNAS"
-                          ? " · Tercatat di Buku Kas"
-                          : ""}
                       </p>
                     </div>
 
@@ -3650,7 +3643,7 @@ export function SertifikasiWasitJuriWireframe({
                                     paymentState: "MENUNGGU_VERIFIKASI",
                                     status: "MENUNGGU_BAYAR",
                                   },
-                                  "Status Lunas dibatalkan dan jurnal Buku Kas dibalik otomatis.",
+                                  "Status Lunas dibatalkan.",
                                 )
                               }
                             >
@@ -3672,7 +3665,7 @@ export function SertifikasiWasitJuriWireframe({
                                         ? "LULUS"
                                         : "SIAP_UJIAN",
                                   },
-                                  "Pembayaran diverifikasi Lunas dan tercatat ke Buku Kas.",
+                                  "Pembayaran berhasil diverifikasi Lunas.",
                                 )
                               }
                             >
@@ -4022,7 +4015,7 @@ export function SertifikasiWasitJuriWireframe({
         title="Hapus Pendaftaran Peserta?"
         description={
           deleteConfirmRow?.paymentState === "LUNAS"
-            ? "Peserta ini sudah berstatus LUNAS. Menghapus pendaftaran akan otomatis membalik jurnal pemasukan terkait di Buku Kas Cabang."
+            ? "Peserta ini sudah berstatus LUNAS. Data pendaftaran akan dihapus dari database; jika ada catatan di Buku Kas, sesuaikan secara manual di /admin/kas."
             : "Data pendaftaran peserta pada periode ini akan dihapus dari database."
         }
         confirmLabel="Ya, Hapus Pendaftaran"

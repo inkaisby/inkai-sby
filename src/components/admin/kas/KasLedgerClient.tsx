@@ -2539,7 +2539,7 @@ export function KasLedgerClient({
                                           : "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
                                       )}
                                     >
-                                      {row.sourceType === "manual" ? "manual" : `otomatis: ${row.sourceType}`}
+                                      {row.sourceType || "manual"}
                                     </span>
                                   )}
                                 </div>
