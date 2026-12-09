@@ -4955,6 +4955,193 @@ function KasBudgetAllocationPanel({
     return Math.max(...calculated.map((c) => Math.max(c.budget, c.spent)), 1);
   }, [calculated]);
 
+  const [exportingDiagram, setExportingDiagram] = useState(false);
+
+  const handleDownloadDiagramPng = useCallback(async () => {
+    if (exportingDiagram) return;
+    setExportingDiagram(true);
+    try {
+      const escXml = (s: string) =>
+        s
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+
+      const pad = 24;
+      const gap = 22;
+      const leftW = 436;
+      const rightW = 660;
+      const width = pad * 2 + leftW + gap + rightW;
+
+      const rowH = 62;
+      const rightHeaderH = 114;
+      const rightCardH = rightHeaderH + calculated.length * rowH + 22;
+      const leftCardH = 386;
+      const height = Math.max(rightCardH, leftCardH) + pad * 2;
+
+      const leftX = pad;
+      const leftY = Math.round((height - leftCardH) / 2);
+      const rightX = pad + leftW + gap;
+      const rightY = pad;
+
+      const fontStack =
+        "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+
+      const donutScale = 1.08;
+      const donutSize = 170 * donutScale;
+      const donutX = Math.round(leftX + (leftW - donutSize) / 2);
+      const donutY = leftY + 56;
+
+      const donutPathsSvg = donutSlices
+        .map(
+          (slice) =>
+            `<path d="${slice.pathData}" fill="${slice.hex}" />`,
+        )
+        .join("");
+
+      const chipRows: Array<typeof calculated> =
+        calculated.length <= 5
+          ? [calculated.slice(0, 2), calculated.slice(2)]
+          : [calculated.slice(0, 3), calculated.slice(3)];
+
+      const chipsSvg = chipRows
+        .map((row, rowIdx) => {
+          const chipSpecs = row.map((b) => {
+            const text = `${b.label} (${b.pct}%)`;
+            const chipW = Math.max(108, Math.round(text.length * 6.8 + 30));
+            return { b, text, chipW };
+          });
+          const chipGap = 8;
+          const totalRowW =
+            chipSpecs.reduce((acc, c) => acc + c.chipW, 0) +
+            Math.max(0, chipSpecs.length - 1) * chipGap;
+          let cursorX = leftX + (leftW - totalRowW) / 2;
+          const chipY = leftY + 286 + rowIdx * 34;
+
+          return chipSpecs
+            .map(({ b, text, chipW }) => {
+              const x = Math.round(cursorX);
+              cursorX += chipW + chipGap;
+              return [
+                `<rect x="${x}" y="${chipY}" width="${chipW}" height="26" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />`,
+                `<circle cx="${x + 13}" cy="${chipY + 13}" r="4.5" fill="${b.hex}" />`,
+                `<text x="${x + 24}" y="${chipY + 17}" font-family="${fontStack}" font-size="11.5" font-weight="600" fill="#0f172a">${escXml(text)}</text>`,
+              ].join("");
+            })
+            .join("");
+        })
+        .join("");
+
+      const saldoText = `Saldo akhir ${formatRp(saldoAkhir)}`;
+      const saldoBadgeW = Math.max(195, Math.round(saldoText.length * 8.4 + 28));
+      const saldoColor = saldoAkhir < 0 ? "#dc2626" : "#15803d";
+
+      const barTrackX = rightX + 24;
+      const barTrackW = rightW - 48;
+
+      const barsSvg = calculated
+        .map((b, idx) => {
+          const y = rightY + rightHeaderH + idx * rowH;
+          const budgetRatio = Math.max(0.02, Math.min(1, b.budget / maxBudget));
+          const spentRatio = Math.max(0.02, Math.min(1, b.spent / maxBudget));
+          const budgetW = Math.max(12, Math.round(barTrackW * budgetRatio));
+          const spentW = Math.max(12, Math.round(barTrackW * spentRatio));
+          const sisaColor = b.isOver ? "#dc2626" : "#059669";
+          const spentColor = b.isOver ? "#dc2626" : "#059669";
+
+          return [
+            `<text x="${barTrackX}" y="${y + 14}" font-family="${fontStack}" font-size="13" font-weight="700" fill="${b.hex}">${escXml(`${b.label} (${b.pct}%):`)}<tspan fill="#0f172a" font-weight="500"> Jatah </tspan><tspan fill="#0f172a" font-weight="700">${escXml(formatRp(b.budget))}</tspan></text>`,
+            `<text x="${barTrackX + barTrackW}" y="${y + 14}" text-anchor="end" font-family="${fontStack}" font-size="12.5" font-weight="700" fill="${sisaColor}">${escXml(`Sisa: ${formatRp(b.remaining)}`)}</text>`,
+            `<rect x="${barTrackX}" y="${y + 22}" width="${barTrackW}" height="12" rx="6" fill="#f1f5f9" />`,
+            `<rect x="${barTrackX}" y="${y + 22}" width="${budgetW}" height="12" rx="6" fill="#3b82f6" />`,
+            `<rect x="${barTrackX}" y="${y + 38}" width="${barTrackW}" height="12" rx="6" fill="#f1f5f9" />`,
+            `<rect x="${barTrackX}" y="${y + 38}" width="${spentW}" height="12" rx="6" fill="${spentColor}" />`,
+          ].join("");
+        })
+        .join("");
+
+      const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <rect width="${width}" height="${height}" fill="#ffffff" />
+
+  <rect x="${leftX}" y="${leftY}" width="${leftW}" height="${leftCardH}" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.25" />
+  <text x="${leftX + leftW / 2}" y="${leftY + 34}" text-anchor="middle" font-family="${fontStack}" font-size="14.5" font-weight="700" fill="#0f172a">Diagram Donut Proporsi Alokasi Kas (100%)</text>
+  <g transform="translate(${donutX}, ${donutY}) scale(${donutScale})">
+    ${donutPathsSvg}
+    <circle cx="85" cy="85" r="42" fill="#ffffff" />
+    <text x="85" y="81" text-anchor="middle" font-family="${fontStack}" font-size="13" font-weight="700" fill="#0f172a">100%</text>
+    <text x="85" y="96" text-anchor="middle" font-family="${fontStack}" font-size="9.5" font-weight="500" fill="#64748b">Alokasi Kas</text>
+  </g>
+  ${chipsSvg}
+
+  <rect x="${rightX}" y="${rightY}" width="${rightW}" height="${rightCardH}" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.25" />
+  <text x="${rightX + 24}" y="${rightY + 32}" font-family="${fontStack}" font-size="15" font-weight="700" fill="#0f172a">Diagram Perbandingan Jatah Anggaran vs Terpakai</text>
+
+  <circle cx="${rightX + 30}" cy="${rightY + 51}" r="5" fill="#2563eb" />
+  <text x="${rightX + 41}" y="${rightY + 55}" font-family="${fontStack}" font-size="12" font-weight="500" fill="#475569">Jatah Anggaran</text>
+  <circle cx="${rightX + 150}" cy="${rightY + 51}" r="5" fill="#dc2626" />
+  <text x="${rightX + 161}" y="${rightY + 55}" font-family="${fontStack}" font-size="12" font-weight="500" fill="#475569">Realisasi Terpakai</text>
+
+  <rect x="${rightX + 24}" y="${rightY + 66}" width="${saldoBadgeW}" height="32" rx="8" fill="#ffffff" stroke="${saldoColor}" stroke-width="2" />
+  <text x="${rightX + 24 + saldoBadgeW / 2}" y="${rightY + 87}" text-anchor="middle" font-family="${fontStack}" font-size="14" font-weight="700" fill="${saldoColor}">${escXml(saldoText)}</text>
+
+  ${barsSvg}
+</svg>`.trim();
+
+      const scale = 3;
+      const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+      const svgUrl = URL.createObjectURL(svgBlob);
+
+      try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error("Gagal merender gambar SVG"));
+          image.src = svgUrl;
+        });
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width * scale;
+        canvas.height = height * scale;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas context tidak tersedia");
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const pngBlob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((blob) => resolve(blob), "image/png", 1.0),
+        );
+        if (!pngBlob) throw new Error("Gagal membuat file PNG");
+
+        const pngUrl = URL.createObjectURL(pngBlob);
+        const link = document.createElement("a");
+        const dateTag = new Date().toISOString().slice(0, 10);
+        link.href = pngUrl;
+        link.download = `diagram-alokasi-kas-${dateTag}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(pngUrl);
+        toast.success("Diagram HD (PNG) berhasil diunduh");
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal mengunduh gambar diagram",
+      );
+    } finally {
+      setExportingDiagram(false);
+    }
+  }, [calculated, donutSlices, exportingDiagram, maxBudget, saldoAkhir]);
+
   return (
     <div className="rounded-lg border bg-card p-3 shadow-sm space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
@@ -5057,6 +5244,19 @@ function KasBudgetAllocationPanel({
               ⚖️ Olahraga (35/15/15/15/10/10)
             </button>
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1.5 text-[11px] px-2.5"
+            onClick={handleDownloadDiagramPng}
+            disabled={exportingDiagram}
+            title="Unduh gambar diagram resolusi tinggi (PNG HD 3x, tidak pecah)"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {exportingDiagram ? "Mengunduh..." : "Download PNG HD"}
+          </Button>
 
           <Button
             type="button"
