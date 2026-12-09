@@ -2002,6 +2002,104 @@ export function KasLedgerClient({
               <Field label="Periode akhir">
                 <KasDateField allowEmpty value={toYmd} onChange={setToYmd} />
               </Field>
+              {(() => {
+                const nowYear = new Date().getFullYear();
+                const yearOptions: number[] = [];
+                for (let y = nowYear + 1; y >= 2023; y -= 1) {
+                  yearOptions.push(y);
+                }
+                const monthNames = [
+                  "Januari",
+                  "Februari",
+                  "Maret",
+                  "April",
+                  "Mei",
+                  "Juni",
+                  "Juli",
+                  "Agustus",
+                  "September",
+                  "Oktober",
+                  "November",
+                  "Desember",
+                ];
+
+                let selectedYear = "";
+                let selectedMonth = "";
+                const fromMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fromYmd);
+                const toMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(toYmd);
+                if (fromMatch && toMatch && fromMatch[1] === toMatch[1]) {
+                  const y = Number(fromMatch[1]);
+                  const m1 = Number(fromMatch[2]);
+                  const d1 = Number(fromMatch[3]);
+                  const m2 = Number(toMatch[2]);
+                  const d2 = Number(toMatch[3]);
+                  if (m1 === 1 && d1 === 1 && m2 === 12 && d2 === 31) {
+                    selectedYear = fromMatch[1];
+                  } else if (
+                    m1 === m2 &&
+                    d1 === 1 &&
+                    d2 === new Date(y, m1, 0).getDate()
+                  ) {
+                    selectedYear = fromMatch[1];
+                    selectedMonth = fromMatch[2];
+                  }
+                }
+
+                const applyMonthYear = (nextMonth: string, nextYear: string) => {
+                  if (!nextMonth && !nextYear) {
+                    setFromYmd("");
+                    setToYmd("");
+                    return;
+                  }
+                  const yStr = nextYear || String(nowYear);
+                  if (!nextMonth) {
+                    setFromYmd(`${yStr}-01-01`);
+                    setToYmd(`${yStr}-12-31`);
+                    return;
+                  }
+                  const lastDay = new Date(Number(yStr), Number(nextMonth), 0).getDate();
+                  setFromYmd(`${yStr}-${nextMonth}-01`);
+                  setToYmd(`${yStr}-${nextMonth}-${String(lastDay).padStart(2, "0")}`);
+                };
+
+                return (
+                  <>
+                    <Field label="Bulan">
+                      <select
+                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        value={selectedMonth}
+                        onChange={(e) => applyMonthYear(e.target.value, selectedYear)}
+                        aria-label="Filter bulan"
+                      >
+                        <option value="">Semua</option>
+                        {monthNames.map((name, idx) => {
+                          const mm = String(idx + 1).padStart(2, "0");
+                          return (
+                            <option key={mm} value={mm}>
+                              {name}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </Field>
+                    <Field label="Tahun">
+                      <select
+                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        value={selectedYear}
+                        onChange={(e) => applyMonthYear(selectedMonth, e.target.value)}
+                        aria-label="Filter tahun"
+                      >
+                        <option value="">Semua</option>
+                        {yearOptions.map((y) => (
+                          <option key={y} value={String(y)}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </>
+                );
+              })()}
               {!isRanting && (data?.scopes?.length ?? 0) > 1 ? (
                 <Field label="Buku kas">
                   <select
@@ -5332,7 +5430,7 @@ function KasBudgetAllocationPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="space-y-1">
                   <span className="block text-xs font-bold text-foreground">
-                    📊 Diagram Perbandingan Jatah Anggaran vs Terpakai
+                    📊 KAS INKAI CABANG SURABAYA
                   </span>
                   <div className="flex items-center gap-3 text-[10px]">
                     <span className="inline-flex items-center gap-1">
